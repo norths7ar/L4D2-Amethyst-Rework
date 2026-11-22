@@ -54,6 +54,7 @@ ArrayList g_replayedSupplies;
 int g_roundGeneration;
 bool g_mapGrenadeAllowed;
 bool g_mapPermissionsReady;
+StringMap g_objectiveResources;
 int g_meleePickups;
 bool g_limitPassPending;
 
@@ -90,6 +91,7 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int maxlen)
 public void OnPluginStart()
 {
 	g_rules = new StringMap();
+	g_objectiveResources = new StringMap();
 	g_playerEquipment = new StringMap();
 	g_replayedSupplies = new ArrayList();
 	InitPolicy();
@@ -111,6 +113,8 @@ public void OnPluginStart()
 
 public void OnMapStart()
 {
+	// Other OnMapInit listeners may have edited the map lump after ours.
+	DetectObjectiveResources();
 	for (int client = 1; client <= MaxClients; client++)
 		if (IsClientInGame(client)) OnClientPutInServer(client);
 	g_mapEntries.Clear();
@@ -272,7 +276,9 @@ bool IsAllowed(const char[] name)
 	if (StrEqual(name, "grenade_launcher")) return g_mapGrenadeAllowed;
 	if (IsExplosiveResource(name))
 	{
-		return (GetFeatureStatus(FeatureType_Native, "EntityRules_GetExplosives") == FeatureStatus_Available && EntityRules_GetExplosives());
+		int detected;
+		return g_objectiveResources.GetValue(name, detected)
+			|| (GetFeatureStatus(FeatureType_Native, "EntityRules_GetExplosives") == FeatureStatus_Available && EntityRules_GetExplosives());
 	}
 	return false;
 }
@@ -281,6 +287,22 @@ bool IsExplosiveResource(const char[] name)
 {
 	return StrEqual(name, "gascan") || StrEqual(name, "fireworkcrate")
 		|| StrEqual(name, "propanetank") || StrEqual(name, "oxygentank");
+}
+
+void DetectObjectiveResources()
+{
+	g_objectiveResources.Clear();
+	for (int i = 0; i < EntityLump.Length(); i++)
+	{
+		EntityLumpEntry entry = EntityLump.Get(i);
+		char classname[64], weapon[64];
+		entry.GetNextKey("classname", classname, sizeof(classname));
+		if (StrEqual(classname, "trigger_active_weapon_detect")
+			&& entry.GetNextKey("weaponclassname", weapon, sizeof(weapon)) != -1
+			&& strncmp(weapon, "weapon_", 7) == 0 && IsExplosiveResource(weapon[7]))
+			g_objectiveResources.SetValue(weapon[7], 1);
+		delete entry;
+	}
 }
 
 public void OnClientPutInServer(int client)

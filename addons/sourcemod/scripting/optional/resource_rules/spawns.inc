@@ -8,6 +8,9 @@ public void OnMapInit(const char[] mapName)
 	g_configsReady = false;
 	ResetResourceRound();
 	LoadRules(mapName);
+	// Read explicit carry-item objectives before any resource filtering. The
+	// map-local exception also covers resources created later by templates.
+	DetectObjectiveResources();
 }
 
 bool IsGunId(int id)
