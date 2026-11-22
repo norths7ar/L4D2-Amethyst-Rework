@@ -1,81 +1,56 @@
-# Project Instructions
+# 项目维护约定
 
-## Project Identity
+## 项目与维护者
 
-* Maintain this repository as an L4D2 server configuration built on L4D2 Competitive Rework.
-* AstRedux is the actively maintained Coop/PVE mainline. AstMod is archived on `archive/astmod-legacy` at `v1.3.0`; main no longer ships or maintains AstMod compatibility.
-* Read `README.md` for current project positioning and priorities. Do not duplicate the roadmap or current implementation inventory here.
-* Do not broadly rewrite Competitive Rework core without a concrete project need and review.
+- 本仓库是基于 L4D2 Competitive Rework 的服务端配置，当前以 AstRedux Coop/PVE 为维护主线。项目定位和常用入口见 `README.md`。
+- AstMod 保留在 `archive/astmod-legacy` 分支和 `v1.3.0` 标签，主分支维护 AstRedux 与现有 Zone 系列模式。
+- 维护者为 **Norths7ar**，本仓库原创代码使用该署名。修改或迁移已有代码时保留原作者署名，并依据实际贡献补充。
+- Competitive Rework 核心的大范围调整应有明确的项目需求，并经过针对性评审。
 
-## Sources of Truth
+## 文档与表达
 
-* `README.md`: project intent, mode positioning, and common user entry points.
-* `docs/ROADMAP.md`: planned work; `docs/CHANGELOG.md`: completed repository changes and version history.
-* `docs/architecture.md`: 只记录框架级别的产品设计思路，不负责记录任何具体模式的决策、路径等。
-* `docs/server-operations.md`: daily deployment and server operations; `ops/README.md`: installation and maintenance of operations tooling.
-* `docs/astredux-design.md`: AstRedux 的核心理念、设计动机与取舍，兼顾玩法说明和维护者回查。保留按插件或插件组合组织的小节，以及奖励表等有查阅价值的规则；精简代码流程复述，不以压缩篇幅为由合并主题或删除查表资料。
-  * 通常不复述配置中直接可见的内容；代码里写死、查找不便或容易忽略的规则，可以适当记录。
-  * 优先记录设计原则、思考与取舍，以及方案变迁：遇到了什么问题、为什么改成现在这样。这些容易遗忘，也无法从当前配置或实现中完整看出。
-  * 不擅自判定哪些规则对维护者而言属于常识。已有内容不能仅因 Agent 觉得“常见”就删除；拿不准时保留或交由维护者判断。维护目标是减少重复，不是减少篇幅。
-* `docs/configuration/`: 仅承载篇幅较大、需要独立查阅的配置说明。归位文档不等于拆分文档，功能说明不放进服务器运维。
-* Actual cfgs, SourcePawn, VScript, Stripper, and plugin-load files: runtime behavior.
+创建、修改或评审项目文档，以及组织较长技术说明时，主动使用 `writing-fidelity`。交付前审视本次文本 diff 的内容取舍、组织和措辞。
 
-Keep routine CHANGELOG entries concise and focused on outcomes; major releases may include fuller explanations. Concrete mode rules belong in configuration and relevant release notes, not README or architecture notes.
+各类信息按以下分工维护：
 
-Keep each document in its own lane. AGENTS contains durable Agent maintenance rules, not a second copy of those documents.
+| 位置 | 内容 |
+| --- | --- |
+| `README.md` | 项目定位、模式概览和常用入口 |
+| `docs/architecture.md` | 框架级产品设计与模块关系 |
+| `docs/astredux-design.md` | AstRedux 的设计动机、玩法机制与取舍，兼顾维护者回查 |
+| `docs/configuration/` | 需要独立查阅的较长配置说明 |
+| `docs/server-operations.md` | 日常部署与服务器运维 |
+| `ops/README.md` | 运维工具的安装与维护 |
+| `docs/ROADMAP.md` | 后续计划 |
+| `docs/CHANGELOG.md` | 已完成的变化与版本历史 |
+| cfg、SourcePawn、VScript、Stripper 与插件加载文件 | 实际运行行为及配置值 |
 
-## Maintenance Rules
+- 设计文档保留有查阅价值的规则、奖励表、设计依据和影响当前实现的重要方案演变。章节按主题关系组织，精简重复内容和代码流程复述。
+- 配置中直接可见的参数与枚举优先留在配置及其注释中；隐藏在代码里、查找不便或容易误解的机制，可在对应文档中解释。
+- 普通的措辞、去重和段落整理由 Agent 完成；涉及设计含义或历史决策的疑义，先核实再修改。
+- 文档更新跟随实际变化：完成事项记入 CHANGELOG，计划变化更新 ROADMAP，行为变化同步相关说明。AGENTS 维护长期工作约定。
+- 玩家文案使用自然的简体中文和熟悉的 L4D2 术语，围绕玩家能理解的状态、结果和操作表达。内部代码、注释与技术讨论可按需要使用中英文。
 
-* Reuse before invention. Before implementing common framework or gameplay infrastructure, inspect relevant mature implementations already available in the project's reference repositories.
-* Use reference code to understand established lifecycle, interaction, compatibility, and engine-specific behavior before designing a replacement.
-* Refactors should preserve established observable behavior unless changing that behavior is part of the task. Do not silently bundle behavior redesign into structural cleanup.
-* Prefer fixing ownership or lifecycle mistakes over accumulating ad-hoc timers, conditions, wrappers, or compatibility glue.
-* Generic reusable components should use component-oriented naming and ownership rather than being named after the mode that currently loads them.
-* Keep component responsibilities narrow. A manager observing a state change does not automatically own all gameplay policy related to that state.
-* Treat upstream author comments that explain intent, engine quirks, compatibility, or deliberately disabled behavior as maintenance evidence. Move or update them with the code rather than deleting them for brevity.
-* Third-party campaign compatibility is first-class; do not suppress map-authored behavior without a specific reason and runtime verification.
+## 实现与维护
 
-## Player-Facing Text
+- 实现通用框架或玩法基础设施前，检查参考仓库中的成熟实现，理解其生命周期、交互、兼容性和引擎约束，再决定复用或调整。
+- 重构保留既有可观察行为；行为调整以任务中接受的需求为依据。
+- 优先修正职责归属和生命周期问题。通用组件按自身功能命名并保持职责集中，玩法策略由对应业务模块负责。
+- 上游注释中关于设计意图、引擎特性、兼容处理和有意停用行为的解释，是维护依据，应随代码保留或更新。
+- 第三方地图兼容是长期要求。调整地图原有行为时，明确问题依据和影响范围，按风险选择验证方式。
+- 使用仓库既有工具和配置，保留任务范围之外的改动、用户成果与备份；未跟踪文件同样需要确认用途。
 
-* Internal code, comments, documentation, and Agent discussion may use English or mixed Chinese/English.
-* Player-facing text should normally use natural Simplified Chinese and familiar L4D2 terminology.
-* Do not expose internal engineering-state wording to players.
-* Treat newly generated player-facing copy as provisional; the maintainer is the final wording owner.
+## 验证与交付
 
-## Runtime and Validation
+- 修改 SourcePawn 后编译对应插件；配置变更核对实际加载和 exec 引用；移动、重命名或调整接口后检查旧引用和相关 diff。
+- 交付时说明实际完成的验证，以及影响结论的未验证事项。区分编译和静态检查、服务器运行验证与部署验证。
+- 通常完成必要的编译和静态检查即可交付，由维护者决定发布。存在明确且关键的运行风险时，说明风险并询问是否启动 WSL 测试服；玩家进服测试由维护者主动安排。
+- 调查、说明和评审请求以结论交付；文件修改在获得相应授权后执行。
+- Git 提交、推送、打标签、云服部署和远程诊断各自需要明确授权，按已授权的范围执行。
 
-* Use the repository's existing tooling; do not introduce unrelated project infrastructure.
-* Compile changed SourcePawn plugins; check actual load and exec references when changing configuration.
-* Inspect focused diffs and search for stale references after moves, renames, or API changes.
-* Compilation and reference checks do not verify deployed binaries or runtime behavior. Report what was actually checked and what remains unverified.
-* 完成必要的编译和静态检查后，除非存在明确且关键的风险，不将 WSL 或玩家进服测试作为发布前提。需要运行验证时，只询问用户是否需要 AI 启动 WSL 测试服检查；玩家进服测试由用户主动提出，不催促，也不因未进行游戏内测试阻止用户决定发布。
-* Run deployment or remote diagnostics only when explicitly requested.
+## 版本与远端
 
-## Scope and Delivery
-
-* When the maintainer asks for research, inspection, comparison, or report-only work, do not edit files or implement fixes.
-* Commit only when explicitly requested or approved by the maintainer; completing work or passing checks does not authorize a commit. Push only when explicitly requested or approved, and deploy only when separately requested.
-* `gitea` is the primary remote and `origin` is the GitHub backup. Local `main` tracks `gitea/main`, and the default push remote is `gitea`. When pushing, push the requested branches or tags to both and report any failure; commit-only requests do not authorize pushing.
-* Preserve unrelated and user-created work; untracked files are not disposable.
-
-* 随代码变更及时更新 `docs/ROADMAP.md` 和 `docs/CHANGELOG.md`：前者记录后续计划，完成事项归入后者的未发布部分；两者记录仓库状态，不作为试玩验收清单。
-
-## 版本发布
-
-* 使用 `vX.Y.Z` 附注标签标记整套配置版本，各插件保留独立版本号；发布前核对相关源码与编译产物并完成必要检查，试玩时机由维护者决定。
-* 日常变更积累在 `docs/CHANGELOG.md` 的“未发布”部分；发布时归入对应版本和日期，作为版本更新记录。
-* CHANGELOG 按当次更新的主题分组，分类无需跨版本完全一致；优先沿用合适的既有名称，避免分类过细或堆成长列表。简短修复保持简短。
-* 打标签须经维护者明确授权；分支与标签按既有远端规则同步。
-* 凭据、运行时数据、缓存、日志及备份保留在 Git 之外。
-
-## Final Principle
-
-Do not optimize for making every historical path keep working somehow.
-
-Prefer:
-
-1. understanding existing implementations before replacing them;
-2. making only the requested change;
-3. clear component ownership;
-4. minimal compatibility debt;
-5. validation of real runtime behavior.
+- 日常变化积累在 CHANGELOG 的“未发布”部分，准备发布时整理为对应版本和日期。按当次主题分组，沿用合适的既有分类；简短修复写清结果，较大变化补充必要背景。
+- 整套配置使用 `vX.Y.Z` 附注标签，各插件保留独立版本号。发布前核对源码、编译产物和必要检查结果。
+- `gitea` 是主远端，`origin` 是 GitHub 备份；本地 `main` 跟踪 `gitea/main`，默认推送远端为 `gitea`。获准推送后，将指定分支或标签同步到两个远端，并报告各自结果。
+- 凭据、运行时数据、缓存、日志及备份保留在 Git 之外。
