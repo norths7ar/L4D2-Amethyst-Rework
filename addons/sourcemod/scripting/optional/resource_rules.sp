@@ -36,7 +36,8 @@
 #include <entitylump>
 #include <imatchext>
 #include <left4dhooks>
-#include <resource_rules>
+#include <map_rules>
+#include <map_rules_api>
 #include <l4d2_saferoom_detect>
 #include <confogl>
 #define L4D2UTIL_STOCKS_ONLY 1
@@ -51,8 +52,8 @@ bool g_policyFile, g_directorReady, g_initializationPending;
 bool g_replayingSupplies;
 ArrayList g_replayedSupplies;
 int g_roundGeneration;
-bool g_allowed[ResourceGroup_Count];
-char g_campaign[128];
+bool g_mapGrenadeAllowed;
+bool g_mapPermissionsReady;
 int g_meleePickups;
 bool g_limitPassPending;
 
@@ -73,15 +74,16 @@ public Plugin myinfo =
 {
 	name = "Map Resource Rules",
 	author = "ProdigySim, norths7ar",
-	description = "Owns map supplies, weapon replacements and campaign resource exceptions.",
-	version = "2.4.1"
+	description = "Owns map supplies, weapon replacements and map resource permissions.",
+	version = "2.6.0"
 };
 
 public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int maxlen)
 {
 	RegPluginLibrary("resource_rules");
-	CreateNative("ResourceRules_IsAllowed", Native_IsAllowed);
-	CreateNative("ResourceRules_SetAllowed", Native_SetAllowed);
+	MapRules_MarkAPIsOptional();
+	CreateNative("ResourceRules_GetGrenade", Native_GetGrenade);
+	CreateNative("ResourceRules_SetGrenade", Native_SetGrenade);
 	return APLRes_Success;
 }
 
@@ -91,6 +93,7 @@ public void OnPluginStart()
 	g_playerEquipment = new StringMap();
 	g_replayedSupplies = new ArrayList();
 	InitPolicy();
+	MapRules_Init();
 	g_mapEntries = new StringMap();
 	g_rulesFile = CreateConVar("resource_rules_file", "", "Resource policy file relative to SourceMod configs; empty uses the existing framework cvars and weapon rules.");
 	FrameworkRules_Init();
@@ -136,7 +139,7 @@ public void OnMapEnd()
 public void OnConfigsExecuted()
 {
 	LoadRules();
-	UpdateCampaign();
+	if (!g_mapPermissionsReady) LoadMapPermissions();
 	g_configsReady = true;
 	QueueResourceInitialization();
 }
@@ -147,10 +150,13 @@ public void RoundResetCb(Event event, const char[] name, bool dontBroadcast)
 	// post_nav is dispatched inside round_start; resetting in its Post hook
 	// would erase the Director notification belonging to this new round.
 	ResetResourceRound();
+	if (g_configsReady) LoadMapPermissions();
 }
 
 void ResetResourceRound()
 {
+	g_mapPermissionsReady = false;
+	g_mapGrenadeAllowed = false;
 	FinaleSupplies_Reset();
 	CabinetSupplies_Reset();
 	ScavengeSupplies_Reset();
@@ -232,49 +238,49 @@ bool IsReplayedSupply(int entity)
 	return g_replayedSupplies.FindValue(EntIndexToEntRef(entity)) != -1;
 }
 
-void UpdateCampaign()
+void LoadMapPermissions()
 {
-	char campaign[128];
-	if (MissionSymbol.IsValid(CurrentMission)) CurrentMission.GetName(campaign, sizeof(campaign));
-	else GetCurrentMap(campaign, sizeof(campaign));
-	if (g_campaign[0] && !StrEqual(g_campaign, campaign, false)) ClearExceptions();
-	strcopy(g_campaign, sizeof(g_campaign), campaign);
+	g_mapGrenadeAllowed = MapRules_Enabled() && ReadGrenadePermission();
+	g_mapPermissionsReady = true;
 }
 
-public void CampaignSwitcher_OnNewCampaign()
+bool ReadGrenadePermission()
 {
-	ClearExceptions();
+	KeyValues rules = MapRules_Load();
+	if (rules == null) return false;
+	char map[64];
+	MapRules_CurrentMap(map, sizeof(map));
+	bool allowed = MapRules_ReadInt(rules, map, "grenade_launcher", 0) != 0;
+	delete rules;
+	return allowed;
 }
 
-void ClearExceptions()
+public any Native_GetGrenade(Handle plugin, int numParams)
 {
-	for (int i = 0; i < view_as<int>(ResourceGroup_Count); i++) g_allowed[i] = false;
+	return GetNativeCell(1) ? ReadGrenadePermission() : g_mapGrenadeAllowed;
 }
 
-public any Native_IsAllowed(Handle plugin, int numParams)
+public any Native_SetGrenade(Handle plugin, int numParams)
 {
-	int group = GetNativeCell(1);
-	if (group < 0 || group >= view_as<int>(ResourceGroup_Count)) return ThrowNativeError(SP_ERROR_NATIVE, "Invalid resource group");
-	return g_allowed[group];
-}
-
-public any Native_SetAllowed(Handle plugin, int numParams)
-{
-	int group = GetNativeCell(1);
-	if (group < 0 || group >= view_as<int>(ResourceGroup_Count)) return ThrowNativeError(SP_ERROR_NATIVE, "Invalid resource group");
-	g_allowed[group] = GetNativeCell(2) != 0;
-	// No spawning and no removal from inventories. Recheck loose resources
-	// when permission is revoked; granting permission cannot resurrect items.
-	if (!g_allowed[group] && g_roundReady && g_configsReady) ScanResources();
-	return 0;
+	if (!MapRules_Enabled()) return false;
+	// Latch next round; a permission change cannot restore deleted map supplies.
+	return MapRules_SaveInt("grenade_launcher", GetNativeCell(1) ? 1 : 0);
 }
 
 bool IsAllowed(const char[] name)
 {
-	if (StrEqual(name, "grenade_launcher")) return g_allowed[ResourceGroup_Grenade];
-	if (StrEqual(name, "gascan") || StrEqual(name, "fireworkcrate")) return g_allowed[ResourceGroup_Fire];
-	if (StrEqual(name, "propanetank") || StrEqual(name, "oxygentank")) return g_allowed[ResourceGroup_Explosive];
+	if (StrEqual(name, "grenade_launcher")) return g_mapGrenadeAllowed;
+	if (IsExplosiveResource(name))
+	{
+		return (GetFeatureStatus(FeatureType_Native, "EntityRules_GetExplosives") == FeatureStatus_Available && EntityRules_GetExplosives());
+	}
 	return false;
+}
+
+bool IsExplosiveResource(const char[] name)
+{
+	return StrEqual(name, "gascan") || StrEqual(name, "fireworkcrate")
+		|| StrEqual(name, "propanetank") || StrEqual(name, "oxygentank");
 }
 
 public void OnClientPutInServer(int client)

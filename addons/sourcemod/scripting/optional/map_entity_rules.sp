@@ -9,21 +9,21 @@
 bool g_configsReady;
 bool g_roundRulesReady;
 bool g_rulesActive;
-bool g_fuelBarrelsAllowed;
+bool g_mapExplosivesAllowed;
 
 public Plugin myinfo =
 {
 	name = "Map Entity Rules",
 	author = "norths7ar",
 	description = "Per-map rules for map-authored gameplay entities",
-	version = "1.0.0"
+	version = "1.2.0"
 };
 
 public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 {
 	RegPluginLibrary("map_entity_rules");
-	CreateNative("EntityRules_GetFuelBarrels", Native_GetFuelBarrels);
-	CreateNative("EntityRules_SetFuelBarrels", Native_SetFuelBarrels);
+	CreateNative("EntityRules_GetExplosives", Native_GetExplosives);
+	CreateNative("EntityRules_SetExplosives", Native_SetExplosives);
 	return APLRes_Success;
 }
 
@@ -55,28 +55,34 @@ public void RoundReset(Event event, const char[] name, bool dontBroadcast)
 	if (g_configsReady) LoadRoundRules();
 }
 
-bool ReadFuelBarrels()
+bool ReadExplosives()
 {
 	KeyValues rules = MapRules_Load();
 	if (rules == null) return false;
 	char map[64];
 	MapRules_CurrentMap(map, sizeof(map));
-	bool allowed = MapRules_ReadInt(rules, map, "fuel_barrels", 0) != 0;
+	// Preserve old per-map values even when defaults already use the new key.
+	int allowed;
+	if (rules.JumpToKey("defaults"))
+		allowed = rules.GetNum("explosive_props", rules.GetNum("fuel_barrels", 0));
+	rules.Rewind();
+	if (rules.JumpToKey("maps") && rules.JumpToKey(map))
+		allowed = rules.GetNum("explosive_props", rules.GetNum("fuel_barrels", allowed));
 	delete rules;
-	return allowed;
+	return allowed != 0;
 }
 
 void LoadRoundRules()
 {
 	g_rulesActive = MapRules_Enabled();
-	g_fuelBarrelsAllowed = !g_rulesActive || ReadFuelBarrels();
+	g_mapExplosivesAllowed = !g_rulesActive || ReadExplosives();
 	g_roundRulesReady = true;
 	RequestFrame(ScanMapEntities);
 }
 
 public void ScanMapEntities(any unused)
 {
-	if (!g_rulesActive || g_fuelBarrelsAllowed) return;
+	if (!g_rulesActive || g_mapExplosivesAllowed) return;
 	int entity = -1;
 	while ((entity = FindEntityByClassname(entity, "prop_fuel_barrel")) != -1)
 		RemoveEntity(entity);
@@ -92,18 +98,18 @@ public void FuelBarrelSpawned(int entity)
 {
 	// Delete only the live entity, never its map definition. The engine restores
 	// the original barrel and its links on the next ordinary round reset.
-	if (g_rulesActive && !g_fuelBarrelsAllowed) RemoveEntity(entity);
+	if (g_rulesActive && !g_mapExplosivesAllowed) RemoveEntity(entity);
 }
 
-public any Native_GetFuelBarrels(Handle plugin, int numParams)
+public any Native_GetExplosives(Handle plugin, int numParams)
 {
-	return GetNativeCell(1) ? ReadFuelBarrels() : g_fuelBarrelsAllowed;
+	return GetNativeCell(1) ? ReadExplosives() : (g_rulesActive && g_mapExplosivesAllowed);
 }
 
-public any Native_SetFuelBarrels(Handle plugin, int numParams)
+public any Native_SetExplosives(Handle plugin, int numParams)
 {
 	if (!MapRules_Enabled()) return false;
 	// Both directions apply next round, even during ready-up. Enabling cannot
 	// resurrect an entity already removed this round.
-	return MapRules_SaveInt("fuel_barrels", GetNativeCell(1) ? 1 : 0);
+	return MapRules_SaveInt("explosive_props", GetNativeCell(1) ? 1 : 0);
 }

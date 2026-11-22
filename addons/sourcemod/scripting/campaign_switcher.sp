@@ -51,15 +51,12 @@ Handle g_emptyServerTimer;
 
 char g_changeVoteMap[MAX_MAP_NAME];
 char g_changeVoteName[MAX_MAP_NAME];
-bool g_changeVoteNewCampaign;
-GlobalForward g_newCampaign;
 char g_nextMapVote[MAXPLAYERS + 1][MAX_MAP_NAME];
 bool g_nextMapMenuShown[MAXPLAYERS + 1];
 bool g_finaleChangeScheduled;
 
 public void OnPluginStart()
 {
-	g_newCampaign = new GlobalForward("CampaignSwitcher_OnNewCampaign", ET_Ignore);
 	LoadTranslations("imatchext.phrases");
 	LoadTranslations("campaign_switcher.phrases");
 
@@ -220,7 +217,6 @@ public Action Timer_ChangeToEmptyServerMap(Handle timer)
 		return Plugin_Continue;
 	}
 
-	NotifyNewCampaign();
 	LogMessage("Empty unreserved server: changing to official campaign %s (%s)", firstChapter, displayName);
 	ForceChangeLevel(firstChapter, "Campaign Switcher empty server");
 	g_emptyServerTimer = null;
@@ -464,7 +460,7 @@ public int MapSelectionHandler(Menu menu, MenuAction action, int client, int ite
 
 		char displayName[MAX_MAP_NAME];
 		g_mapDisplayNames.GetString(mapIndex, displayName, sizeof(displayName));
-		StartImmediateChangeVote(client, firstChapter, displayName, true);
+		StartImmediateChangeVote(client, firstChapter, displayName);
 	}
 	else if (action == MenuAction_End)
 	{
@@ -550,7 +546,7 @@ public int ChapterSelectionHandler(Menu menu, MenuAction action, int client, int
 	return 0;
 }
 
-bool StartImmediateChangeVote(int client, const char[] mapName, const char[] displayName, bool newCampaign = false)
+bool StartImmediateChangeVote(int client, const char[] mapName, const char[] displayName)
 {
 	if (!CheckVoteAccess(client))
 		return false;
@@ -585,7 +581,6 @@ bool StartImmediateChangeVote(int client, const char[] mapName, const char[] dis
 		return false;
 	}
 
-	g_changeVoteNewCampaign = newCampaign;
 	strcopy(g_changeVoteMap, sizeof(g_changeVoteMap), mapName);
 	strcopy(g_changeVoteName, sizeof(g_changeVoteName), displayName);
 	return true;
@@ -647,7 +642,7 @@ public int ImmediateVoteResult(
 	if (numVotes > 0 && float(yesVotes) / float(numVotes) >= g_votePassPercent.FloatValue)
 	{
 		DisplayBuiltinVotePass2(vote, TRANSLATION_L4D_VOTE_CHANGECAMPAIGN_PASSED, g_changeVoteName);
-		ScheduleMapChange(g_changeVoteMap, g_changeVoteName, MAP_CHANGE_DELAY, g_changeVoteNewCampaign);
+		ScheduleMapChange(g_changeVoteMap, g_changeVoteName, MAP_CHANGE_DELAY);
 	}
 	else
 	{
@@ -975,13 +970,12 @@ void AnnounceNextMapVoteStatus(int target = 0)
 	if (names[0]) PrintToChat(target, "\x04[%t] \x01%t", "NextMapTag", "NextMapCandidates", names);
 }
 
-void ScheduleMapChange(const char[] mapName, const char[] displayName, float delay, bool newCampaign = true)
+void ScheduleMapChange(const char[] mapName, const char[] displayName, float delay)
 {
 	DataPack pack;
 	CreateDataTimer(delay, Timer_ChangeMap, pack, TIMER_FLAG_NO_MAPCHANGE);
 	pack.WriteString(mapName);
 	pack.WriteString(displayName);
-	pack.WriteCell(newCampaign);
 }
 
 public Action Timer_ChangeMap(Handle timer, DataPack pack)
@@ -991,7 +985,6 @@ public Action Timer_ChangeMap(Handle timer, DataPack pack)
 	char displayName[MAX_MAP_NAME];
 	pack.ReadString(mapName, sizeof(mapName));
 	pack.ReadString(displayName, sizeof(displayName));
-	bool newCampaign = pack.ReadCell() != 0;
 
 	if (!IsMapValid(mapName))
 	{
@@ -1001,7 +994,6 @@ public Action Timer_ChangeMap(Handle timer, DataPack pack)
 	}
 
 	PrintToChatAll("\x04[%t] \x01%t", "CampaignTag", "ChangingMap", displayName);
-	if (newCampaign) NotifyNewCampaign();
 	ForceChangeLevel(mapName, "Campaign Switcher vote");
 	return Plugin_Stop;
 }
@@ -1040,10 +1032,4 @@ int CountConnectedHumans()
 			count++;
 	}
 	return count;
-}
-
-void NotifyNewCampaign()
-{
-	Call_StartForward(g_newCampaign);
-	Call_Finish();
 }

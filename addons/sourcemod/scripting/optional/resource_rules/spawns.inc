@@ -8,19 +8,6 @@ public void OnMapInit(const char[] mapName)
 	g_configsReady = false;
 	ResetResourceRound();
 	LoadRules(mapName);
-	if (!g_policyFile) return; // Framework modes retain their Stripper generation rules.
-	// CurrentMission still describes the previous map during OnMapInit.
-	// Resolve the incoming BSP before applying campaign-scoped permissions.
-	ConVar mode = FindConVar("mp_gamemode");
-	char modeName[64], campaign[128];
-	mode.GetString(modeName, sizeof(modeName));
-	MissionSymbol mission;
-	int chapter;
-	if (GetModeSymbol(modeName).ExportChapterByFile(mapName, mission, chapter) && MissionSymbol.IsValid(mission))
-		mission.GetName(campaign, sizeof(campaign));
-	else strcopy(campaign, sizeof(campaign), mapName);
-	if (g_campaign[0] && !StrEqual(campaign, g_campaign, false)) ClearExceptions();
-	strcopy(g_campaign, sizeof(g_campaign), campaign);
 }
 
 bool IsGunId(int id)

@@ -1,96 +1,5 @@
 "Phrases"
 {
-	"MapMenuTitle"
-	{
-		"#format" "{1:s}"
-		"en" "Map Rules: {1}"
-	}
-	"MapMenuTank"
-	{
-		"en" "Flow Tank"
-	}
-	"MapMenuWitch"
-	{
-		"en" "Flow Witch"
-	}
-	"MapMenuWave1"
-	{
-		"en" "Finale Tank: Wave 1"
-	}
-	"MapMenuWave2"
-	{
-		"en" "Finale Tank: Wave 2"
-	}
-	"MapMenuWave3"
-	{
-		"en" "Finale Tank: Wave 3+"
-	}
-	"MapMenuIntro"
-	{
-		"en" "Intro Cutscene"
-	}
-	"MapMenuAllowed"
-	{
-		"en" "Allowed"
-	}
-	"MapMenuBlocked"
-	{
-		"en" "Blocked"
-	}
-	"MapMenuAlwaysSkip"
-	{
-		"en" "Always Skip"
-	}
-	"MapMenuSkipCount"
-	{
-		"en" "Skip by Count"
-	}
-	"MapMenuCurrent"
-	{
-		"#format" "{1:s},{2:s}"
-		"en" "{1}: {2}"
-	}
-	"MapMenuPending"
-	{
-		"#format" "{1:s},{2:s},{3:s}"
-		"en" "{1}: {2} → {3} next round"
-	}
-	"MapMenuInGame"
-	{
-		"en" "[Map Rules] Open this menu in game."
-	}
-	"MapMenuDisabled"
-	{
-		"en" "[Map Rules] Map rule settings are disabled in this mode."
-	}
-	"MapMenuBossMissing"
-	{
-		"en" "Non-Finale Bosses: Plugin not loaded"
-	}
-	"MapMenuFinaleUnavailable"
-	{
-		"en" "Finale Waves: Original rules; editing unavailable"
-	}
-	"MapMenuOfficialIntro"
-	{
-		"en" "Intro Cutscene: Always Skip (official map setting)"
-	}
-	"MapMenuIntroMissing"
-	{
-		"en" "Intro Cutscene: Plugin not loaded"
-	}
-	"MapMenuSavedNow"
-	{
-		"en" "[Map Rules] Saved for this round; retained after restart."
-	}
-	"MapMenuSavedNext"
-	{
-		"en" "[Map Rules] Saved for next round; retained after restart."
-	}
-	"MapMenuSaveFailed"
-	{
-		"en" "[Map Rules] Change failed. Check feature availability and the server log."
-	}
 	"AdminGunsInGame"
 	{
 		"en" "Use this command in game."
@@ -118,14 +27,6 @@
 	"AdminMeleeUsed"
 	{
 		"en" "!melee can only be used once per round."
-	}
-	"MapMenuFuelBarrels"
-	{
-		"en" "Explosive Barrels"
-	}
-	"MapMenuEntitiesMissing"
-	{
-		"en" "Map Entities: Plugin not loaded"
 	}
 	"AdminMeleeSpawned"
 	{
