@@ -254,18 +254,22 @@ if ( Director.IsSinglePlayerGame() )
 	NumCansNeeded <- 10
 }
 
-if ( Convars.GetStr("survivor_limit") == "1" )
+local astRedux = Convars.GetStr("mp_gamemode") == "astredux"
+if ( astRedux )
 {
-	NumCansNeeded <- 6
-} else if ( Convars.GetStr("survivor_limit") == "2" )
-{
-	NumCansNeeded <- 10
-} else if ( Convars.GetStr("survivor_limit") == "3" )
-{
-	NumCansNeeded <- 14
-} else if ( Convars.GetStr("survivor_limit") == "4" )
-{
-	NumCansNeeded <- 16
+	if ( Convars.GetStr("survivor_limit") == "1" )
+	{
+		NumCansNeeded <- 6
+	} else if ( Convars.GetStr("survivor_limit") == "2" )
+	{
+		NumCansNeeded <- 10
+	} else if ( Convars.GetStr("survivor_limit") == "3" )
+	{
+		NumCansNeeded <- 14
+	} else if ( Convars.GetStr("survivor_limit") == "4" )
+	{
+		NumCansNeeded <- 16
+	}
 }
 
 // duration of delay stage.
@@ -311,8 +315,13 @@ EntFire( "timer_delay_end", "UpperRandomBound", DelayMax )
 EntFire( "timer_delay_abort", "LowerRandomBound", AbortDelayMin )
 EntFire( "timer_delay_abort", "UpperRandomBound", AbortDelayMax )
 
-// this is too late. Moved to c1m4_atrium.nut
-EntFire( "progress_display", "SetTotalItems", NumCansNeeded )
+// AstRedux shows the HUD only after the finale target has been locked.
+// Other modes retain the original map script and display timing.
+if ( astRedux )
+{
+	EntFire( "progress_display", "SetTotalItems", NumCansNeeded )
+	EntFire( "progress_display", "TurnOn", "", 0.1 )
+}
 
 function AbortDelay(){}  	// only defined during a delay, in c1m4_delay.nut
 function EndDelay(){}		// only defined during a delay, in c1m4_delay.nut
@@ -442,7 +451,7 @@ function OnBeginCustomFinaleStage( num, type )
 //-----------------------------------------------------
 
 
-if ( Director.GetGameModeBase() == "versus" )
+if ( Director.GetGameMode() == "versus" || ( astRedux && Director.GetGameModeBase() == "versus" ) )
 {
 	SharedOptions.ProhibitBosses = false
 }

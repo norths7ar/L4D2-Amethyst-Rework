@@ -187,18 +187,22 @@ if ( Director.IsSinglePlayerGame() )
 	NumCansNeeded <- 8
 }
 
-if ( Convars.GetStr("survivor_limit") == "1" )
+// AstRedux locks its population-scaled goal when the finale starts.
+if ( Convars.GetStr("mp_gamemode") == "astredux" )
 {
-	NumCansNeeded <- 5
-} else if ( Convars.GetStr("survivor_limit") == "2" )
-{
-	NumCansNeeded <- 7
-} else if ( Convars.GetStr("survivor_limit") == "3" )
-{
-	NumCansNeeded <- 11
-} else if ( Convars.GetStr("survivor_limit") == "4" )
-{
-	NumCansNeeded <- 13
+	if ( Convars.GetStr("survivor_limit") == "1" )
+	{
+		NumCansNeeded <- 5
+	} else if ( Convars.GetStr("survivor_limit") == "2" )
+	{
+		NumCansNeeded <- 7
+	} else if ( Convars.GetStr("survivor_limit") == "3" )
+	{
+		NumCansNeeded <- 11
+	} else if ( Convars.GetStr("survivor_limit") == "4" )
+	{
+		NumCansNeeded <- 13
+	}
 }
 
 // duration of delay stage.
@@ -244,8 +248,13 @@ EntFire( "timer_delay_end", "UpperRandomBound", DelayMax )
 EntFire( "timer_delay_abort", "LowerRandomBound", AbortDelayMin )
 EntFire( "timer_delay_abort", "UpperRandomBound", AbortDelayMax )
 
-// this is too late. Moved to c1m4_atrium.nut
-EntFire( "progress_display", "SetTotalItems", NumCansNeeded )
+// Upstream sets the HUD in c1m4_atrium.nut before the elevator ride.
+// AstRedux's Stripper defers display until its actual goal is locked here.
+if ( Convars.GetStr("mp_gamemode") == "astredux" )
+{
+	EntFire( "progress_display", "SetTotalItems", NumCansNeeded )
+	EntFire( "progress_display", "TurnOn", "", 0.1 )
+}
 
 function AbortDelay(){}  	// only defined during a delay, in c1m4_delay.nut
 function EndDelay(){}		// only defined during a delay, in c1m4_delay.nut

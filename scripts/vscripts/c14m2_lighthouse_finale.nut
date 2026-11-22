@@ -204,21 +204,11 @@ switch( difficulty )
 		break;
 }
 
-if ( Convars.GetStr("survivor_limit") == "1" )
+// Other modes retain the upstream target and HUD initialization.
+if ( Convars.GetStr("mp_gamemode") != "astredux" )
 {
-	NumCansNeeded <- 3
-} else if ( Convars.GetStr("survivor_limit") == "2" )
-{
-	NumCansNeeded <- 5
-} else if ( Convars.GetStr("survivor_limit") == "3" )
-{
-	NumCansNeeded <- 7
-} else if ( Convars.GetStr("survivor_limit") == "4" )
-{
-	NumCansNeeded <- 8
+	EntFire( "progress_display", "SetTotalItems", NumCansNeeded );
 }
-
-EntFire( "progress_display", "SetTotalItems", NumCansNeeded );
 EntFire( "radio", "AddOutput", "FinaleEscapeStarted director:RunScriptCode:DirectorScript.MapScript.LocalScript.DirectorOptions.TankLimit <- 3:0:-1" );
 
 local c14m2_tankspawntime = 0.0;
@@ -336,6 +326,25 @@ function OnBeginCustomFinaleStage( num, type )
 	}
 	else if ( num == 5 )
 	{
+		if ( Convars.GetStr("mp_gamemode") == "astredux" )
+		{
+			// Lock the target when refueling starts; later departures do not change it.
+			if ( Convars.GetStr("survivor_limit") == "1" )
+			{
+				NumCansNeeded <- 3
+			} else if ( Convars.GetStr("survivor_limit") == "2" )
+			{
+				NumCansNeeded <- 5
+			} else if ( Convars.GetStr("survivor_limit") == "3" )
+			{
+				NumCansNeeded <- 7
+			} else if ( Convars.GetStr("survivor_limit") == "4" )
+			{
+				NumCansNeeded <- 8
+			}
+
+			EntFire( "progress_display", "SetTotalItems", NumCansNeeded );
+		}
 		EntFire( "relay_lighthouse_off", "Trigger" );
 		SpawnScavengeCans( difficulty );
 		Director.ResetMobTimer(); //Rework
