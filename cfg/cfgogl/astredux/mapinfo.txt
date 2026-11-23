@@ -3315,6 +3315,13 @@
 		"start_extra_dist"		"1101.937500"
 	}
 
+	"l4d_greyscale_04_rooftop"
+	{
+		// Rooftop finale weapon and ammo staging area.
+		"end_point"		"3280 -859 440"
+		"end_dist"		"64"
+	}
+
 	"zc_m1"
 	{
 		"start_point"		"-9489.070312 9707.517578 1245.214844"
