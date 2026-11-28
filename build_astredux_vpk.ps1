@@ -1,6 +1,6 @@
 param(
-    [string]$SourceRoot = (Join-Path $PSScriptRoot '..\assets\astredux_vpk'),
-    [string]$OutputPath = (Join-Path $PSScriptRoot '..\addons\astredux.vpk')
+    [string]$SourceRoot = (Join-Path $PSScriptRoot 'assets\astredux_vpk'),
+    [string]$OutputPath = (Join-Path $PSScriptRoot 'addons\astredux.vpk')
 )
 
 $ErrorActionPreference = 'Stop'
@@ -49,7 +49,7 @@ function Get-Crc32 {
 
 $resolvedSource = (Resolve-Path -LiteralPath $SourceRoot).Path
 $fullOutput = [IO.Path]::GetFullPath($OutputPath)
-$repoRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
+$repoRoot = [IO.Path]::GetFullPath($PSScriptRoot)
 if (-not $fullOutput.StartsWith($repoRoot + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) {
     throw "Output path must remain inside the repository: $fullOutput"
 }
