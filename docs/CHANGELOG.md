@@ -8,6 +8,8 @@
 
 ### 地图修改
 
+- Fictional Reality M4 取消三闸门同时开启时的 Tank，改为按下最后通道按钮后固定生成一只，并关闭路程 Tank。
+- Fictional Reality M5/M6 的烧路障事件改为 5 秒启动两波尸潮、35 秒一只 Tank、60 秒开放通路，关闭路程 Tank；M6 移除集装箱补给点的双 Tank 陷阱，保留门与补给。
 - Grey Scale M1起点刷枪，恢复一个失效的提示；M4救援补4瓶药。
 - True Fangshi M2 在大殿前新增了一个弹药堆，并修改了 Tank 和第五波宝塔尸潮的触发时机。
 - 将云服积累的 map rules 同步回仓库内
