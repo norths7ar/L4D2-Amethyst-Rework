@@ -8,6 +8,9 @@
 
 ### 地图修改
 
+- Twin Dimensions M1/M2 补齐起点安全区；M1 修复卷帘门声音反复播放的问题。
+- Twin Dimensions M2 起点增加两把随机近战，移除多余油桶；烧路障改为三波尸潮、60 秒结束，并修复燃烧效果。
+- Twin Dimensions M3 舞台机关改为两波尸潮，40 秒开门并停止音乐。
 - Fictional Reality M4 取消三闸门同时开启时的 Tank，改为按下最后通道按钮后固定生成一只，并关闭路程 Tank。
 - Fictional Reality M5/M6 的烧路障事件改为 5 秒启动两波尸潮、35 秒一只 Tank、60 秒开放通路，关闭路程 Tank；M6 移除集装箱补给点的双 Tank 陷阱，保留门与补给。
 - Minimalism M2 的医疗包改为止痛药。
