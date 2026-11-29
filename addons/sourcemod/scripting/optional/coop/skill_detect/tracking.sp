@@ -171,6 +171,7 @@ Action Event_PlayerSpawn(Handle event, const char[] name, bool dontBroadcast)
 		case ZC_HUNTER:
 		{
 			SDKHook(client, SDKHook_TraceAttack, TraceAttack_Hunter);
+			SDKHook(client, SDKHook_OnTakeDamagePost, HunterDamageFinished);
 
 			g_fPouncePosition[client][0] = 0.0;
 			g_fPouncePosition[client][1] = 0.0;

@@ -1,4 +1,5 @@
 // Hunter flight tracking follows Rework Realtime Stats (Griffin/Philogl/Sir/A1m`).
+#include <ai_damagefix>
 // Damage/assists cover this life; hit counts count distinct weapon_fire sequences,
 // never individual pellets. Resetting only on spawn prevents a grounded chip from
 // masquerading as an unassisted one-shot when the Hunter subsequently jumps.
@@ -18,10 +19,22 @@ enum struct HunterContribution
 
 ArrayList g_HunterContributions[MAXPLAYERS + 1];
 int g_HunterShotSerial[MAXPLAYERS + 1];
+int g_HunterPounceShotDamage[MAXPLAYERS + 1];
+int g_HunterPounceThreshold[MAXPLAYERS + 1];
+int g_HunterEnvironmentDamage[MAXPLAYERS + 1];
+bool g_HunterPounceShotActive[MAXPLAYERS + 1];
+int g_HunterPendingShotDamage[MAXPLAYERS + 1];
+int g_HunterPendingShotActor[MAXPLAYERS + 1];
 
 void HunterReset(int victim)
 {
     g_HunterPouncing[victim] = false;
+    g_HunterPounceShotDamage[victim] = 0;
+    g_HunterPounceThreshold[victim] = 0;
+    g_HunterEnvironmentDamage[victim] = 0;
+    g_HunterPounceShotActive[victim] = false;
+    g_HunterPendingShotDamage[victim] = 0;
+    g_HunterPendingShotActor[victim] = 0;
     delete g_HunterGroundTimer[victim];
     delete g_HunterContributions[victim];
 }
@@ -36,6 +49,11 @@ int HunterGetContribution(int victim, int userid, HunterContribution contributio
 
 void HunterStartPounce(int client)
 {
+    g_HunterPounceShotDamage[client] = 0;
+    g_HunterPounceThreshold[client] = 0;
+    g_HunterPounceShotActive[client] = false;
+    g_HunterPendingShotDamage[client] = 0;
+    g_HunterPendingShotActor[client] = 0;
     g_HunterPouncing[client] = true;
     g_iSpecialVictim[client] = -1;
     delete g_HunterGroundTimer[client];
@@ -64,10 +82,21 @@ void HunterWeaponFire(Event event, const char[] name, bool dontBroadcast)
 
 void HunterHurt(Handle event, int victim, int actor)
 {
-    if (!IsValidSurvivor(actor)) return;
     int rawDamage = GetEventInt(event, "dmg_health");
     if (rawDamage <= 0) return;
     int damage = SIDamageStats_Consume(victim, rawDamage);
+    if (!IsValidSurvivor(actor) || !(GetEventInt(event, "type") & (DMG_BULLET | DMG_BUCKSHOT)))
+    {
+        g_HunterEnvironmentDamage[victim] += damage;
+        return;
+    }
+    if (g_HunterPounceShotActive[victim] && g_HunterPendingShotActor[victim] == GetClientUserId(actor))
+    {
+        // Commit once, only when the engine reports this hit really hurt.
+        // Retain pre-replacement damage rather than clipping it to remaining HP.
+        g_HunterPounceShotDamage[victim] += g_HunterPendingShotDamage[victim];
+        g_HunterPendingShotDamage[victim] = 0;
+    }
     HunterContribution contribution;
     int userid = GetClientUserId(actor);
     int index = HunterGetContribution(victim, userid, contribution);
@@ -92,6 +121,31 @@ void HunterHurt(Handle event, int victim, int actor)
         contribution.lastShot = g_HunterShotSerial[actor];
     }
     g_HunterContributions[victim].SetArray(index, contribution);
+}
+
+public void AIDamageFix_OnHunterPounceDamage(int victim, int attacker, int inflictor,
+    float damage, int damageType, int threshold)
+{
+    if (!IsValidInfected(victim) || !IsPlayerAlive(victim) || !g_HunterPouncing[victim]) return;
+    g_HunterPounceThreshold[victim] = threshold;
+    // Environment can reduce HP, but cannot supply a player's skeet threshold.
+    // Use actual pre-replacement input, never HP-clipped player_hurt damage or
+    // theoretical damage from pellets that have not reached the damage hook.
+    if (IsValidSurvivor(attacker) && (damageType & (DMG_BULLET | DMG_BUCKSHOT)))
+    {
+        g_HunterPounceShotActive[victim] = true;
+        g_HunterPendingShotDamage[victim] = RoundToFloor(damage);
+        g_HunterPendingShotActor[victim] = GetClientUserId(attacker);
+    }
+}
+
+public void HunterDamageFinished(int victim, int attacker, int inflictor, float damage, int damageType)
+{
+    // player_death is synchronous inside this damage call. A later ground hit
+    // must not reuse airborne evidence during the ground timer's grace period.
+    g_HunterPounceShotActive[victim] = false;
+    g_HunterPendingShotDamage[victim] = 0;
+    g_HunterPendingShotActor[victim] = 0;
 }
 
 void HunterAssistNames(int victim, int actor, char[] names, int maxlen)
@@ -152,7 +206,7 @@ void HunterDeath(Handle event, int victim, int actor)
     char weapon[64];
     GetEventString(event, "weapon", weapon, sizeof(weapon));
     int shots = contribution.shots;
-    CoopSkill skill = team ? Skill_HunterTeam : Skill_HunterSolo;
+    CoopSkill skill = Skill_None;
     // Recognize the finishing technique before assists. Earlier chip damage
     // does not invalidate a melee kill or a sniper/Magnum headshot; these are
     // not claims that this Hunter received only one hit during its whole life.
@@ -161,10 +215,17 @@ void HunterDeath(Handle event, int victim, int actor)
     else if (GetEventBool(event, "headshot") && (StrContains(weapon, "sniper_") == 0 || StrEqual(weapon, "hunting_rifle"))) skill = Skill_HunterSniper;
     // As in Skill Detect, only direct grenade hits qualify, not splash kills.
     else if (StrEqual(weapon, "grenade_launcher") && (GetEventInt(event, "type") & (DMG_BLAST | DMG_PLASMA))) skill = Skill_HunterGrenade;
-    else if (!team)
+    else if ((GetEventInt(event, "type") & (DMG_BULLET | DMG_BUCKSHOT))
+        && g_HunterPounceShotActive[victim]
+        && g_HunterPounceThreshold[victim] > 0
+        && g_HunterPounceShotDamage[victim] >= g_HunterPounceThreshold[victim])
     {
-        if (shots == 1 && (StrEqual(weapon, "pumpshotgun") || StrEqual(weapon, "shotgun_chrome"))) skill = Skill_HunterShotgun;
-        else if (shots > 0 && shots <= 3 && contribution.onlySmg && StrContains(weapon, "smg") == 0) skill = Skill_HunterSmg;
+        skill = team ? Skill_HunterTeam : Skill_HunterSolo;
+        if (!team)
+        {
+            if (shots == 1 && (StrEqual(weapon, "pumpshotgun") || StrEqual(weapon, "shotgun_chrome"))) skill = Skill_HunterShotgun;
+            else if (shots > 0 && shots <= 3 && contribution.onlySmg && StrContains(weapon, "smg") == 0) skill = Skill_HunterSmg;
+        }
     }
     RecordSkill(actor, victim, skill);
     g_HunterPouncing[victim] = false;

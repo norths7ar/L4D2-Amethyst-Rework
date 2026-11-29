@@ -4,6 +4,7 @@
 #include <sourcemod>
 #include <sdktools>
 #include <sdkhooks>
+#include <ai_damagefix>
 
 #define TEAM_SURVIVOR           2
 #define TEAM_INFECTED           3
@@ -22,6 +23,7 @@
 
 // Globals
 bool bLateLoad = false;
+GlobalForward g_HunterDamageForward;
 
 // CVars
 int fEnabled                                                = ALL_FEATURES;         // Enables individual features of the plugin
@@ -81,9 +83,9 @@ int iHunterSkeetDamage[MAXPLAYERS+1]                        = { 0, ... };       
 public Plugin myinfo =
 {
     name = "Bot SI skeet/level damage fix",
-    author = "Tabun, dcx2",
+    author = "Tabun, dcx2, norths7ar",
     description = "Makes AI SI take (and do) damage like human SI.",
-    version = "1.1.0",
+    version = "1.1.1",
     url = "https://github.com/Tabbernaut/L4D2-Plugins/tree/master/ai_damagefix"
 }
 
@@ -95,6 +97,8 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int err_max
 
 public void OnPluginStart()
 {
+    g_HunterDamageForward = new GlobalForward("AIDamageFix_OnHunterPounceDamage", ET_Ignore,
+        Param_Cell, Param_Cell, Param_Cell, Param_Float, Param_Cell, Param_Cell);
     // find/create cvars, hook changes, cache current values
     ConVar hCvarEnabled = CreateConVar("sm_aidmgfix_enable", "3", "Bit flag: Enables plugin features (add together): 1=Skeet pouncing AI, 2=Debuff charging AI, 3=all, 0=off", FCVAR_NONE|FCVAR_NOTIFY);
     ConVar hCvarPounceInterrupt = FindConVar("z_pounce_damage_interrupt");
@@ -146,6 +150,15 @@ Action OnTakeDamage(int victim, int &attacker, int &inflictor, float &damage, in
         // Is this AI hunter attempting to pounce?
         if (zombieClass == ZC_HUNTER && (fEnabled & SKEET_POUNCING_AI) && GetEntProp(victim, Prop_Send, "m_isAttemptingToPounce"))
         {
+            // Publish the incoming damage, not the lethal HP replacement below.
+            Call_StartForward(g_HunterDamageForward);
+            Call_PushCell(victim);
+            Call_PushCell(attacker);
+            Call_PushCell(inflictor);
+            Call_PushFloat(damage);
+            Call_PushCell(damagetype);
+            Call_PushCell(iPounceInterrupt);
+            Call_Finish();
             iHunterSkeetDamage[victim] += RoundToFloor(damage);
             
             // have we skeeted it?
