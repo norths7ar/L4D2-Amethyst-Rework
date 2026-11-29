@@ -5,6 +5,7 @@
 ### 模式修复
 
 - 修复残血 Hunter 被误判为空爆的问题。
+- 修复 God Dam It 换图顺序问题、The Ink Nightmare 通关后未自动换图的问题。
 
 ### 本地工具
 

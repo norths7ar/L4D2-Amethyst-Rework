@@ -4,6 +4,34 @@
 	{
 		"Functions"
 		{
+			"InfoChangelevel::StartChangeLevel"
+			{
+				"signature" "InfoChangelevel::StartChangeLevel"
+				"callconv" "thiscall"
+				"return" "void"
+				"this" "entity"
+				"arguments"
+				{
+					"checkpoint"
+					{
+						"type" "int"
+					}
+				}
+			}
+			"InfoChangelevel::ChangeLevelNow"
+			{
+				"signature" "InfoChangelevel::ChangeLevelNow"
+				"callconv" "thiscall"
+				"return" "void"
+				"this" "entity"
+			}
+			"CDirectorVersusMode::SurvivorsCanLevelChange"
+			{
+				"signature" "CDirectorVersusMode::SurvivorsCanLevelChange"
+				"callconv" "thiscall"
+				"return" "bool"
+				"this" "address"
+			}
 			"DD::CDirectorVersusMode::RestartVsMode"
 			{
 				"signature"		"CDirectorVersusMode::RestartVsMode"
@@ -54,6 +82,15 @@
 
 		"Offsets"
 		{
+			// Linux InfoChangelevel::KeyValue("map") / StartChangeLevel's start guard.
+			"InfoChangelevel::m_mapName"
+			{
+				"linux" "1385"
+			}
+			"InfoChangelevel::m_bChangeLevelStarted"
+			{
+				"linux" "1449"
+			}
 			/**
 			* 搜索字符串 "#L4D_Scenario_Restart"
 			**/
@@ -75,6 +112,21 @@
 
 		"Signatures"
 		{
+			"InfoChangelevel::StartChangeLevel"
+			{
+				"library" "server"
+				"linux" "@_ZN15InfoChangelevel16StartChangeLevelEPK10Checkpoint"
+			}
+			"InfoChangelevel::ChangeLevelNow"
+			{
+				"library" "server"
+				"linux" "@_ZN15InfoChangelevel14ChangeLevelNowEv"
+			}
+			"CDirectorVersusMode::SurvivorsCanLevelChange"
+			{
+				"library" "server"
+				"linux" "@_ZN19CDirectorVersusMode23SurvivorsCanLevelChangeEv"
+			}
 			/* CDirector::Restart(CDirector *__hidden this) */
 			"CDirector::Restart"
 			{

@@ -6,7 +6,7 @@
 #include <vote_policy>
 #include <imatchext>
 
-#define PLUGIN_VERSION "2.3.0"
+#define PLUGIN_VERSION "2.3.1"
 #define MISSION_CYCLE_PATH "configs/missioncycle.txt"
 #define MAX_MAP_NAME 128
 #define MAP_CHANGE_DELAY 3.0
@@ -31,7 +31,7 @@
 public Plugin myinfo =
 {
 	name = "Campaign Switcher",
-	author = "Chris Pringle, 海洋空氣, Forgetest, Amethyst Rework",
+	author = "Chris Pringle, 海洋空氣, Forgetest, norths7ar",
 	description = "Immediate Map votes, finale Map selection and Chapter votes",
 	version = PLUGIN_VERSION,
 	url = "https://github.com/Sglight/L4D2-Amethyst-Rework"
@@ -54,6 +54,18 @@ char g_changeVoteName[MAX_MAP_NAME];
 char g_nextMapVote[MAXPLAYERS + 1][MAX_MAP_NAME];
 bool g_nextMapMenuShown[MAXPLAYERS + 1];
 bool g_finaleChangeScheduled;
+
+public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
+{
+	RegPluginLibrary("campaign_switcher");
+	CreateNative("CampaignSwitcher_CompleteCampaign", Native_CompleteCampaign);
+	return APLRes_Success;
+}
+
+int Native_CompleteCampaign(Handle plugin, int numParams)
+{
+	return CompleteCampaign();
+}
 
 public void OnPluginStart()
 {
@@ -827,16 +839,22 @@ public Action Timer_ShowFinaleMenuToClient(Handle timer, int userId)
 
 public Action Event_FinaleWin(Event event, const char[] name, bool dontBroadcast)
 {
-	if (g_finaleChangeScheduled || !IsMissionFinalMap())
-		return Plugin_Continue;
+	if (IsMissionFinalMap()) CompleteCampaign();
+	return Plugin_Continue;
+}
 
-	g_finaleChangeScheduled = true;
+bool CompleteCampaign()
+{
+	if (g_finaleChangeScheduled)
+		return true;
+
 	int winner = SelectNextMapWinner();
 	if (winner == -1)
 	{
 		LogError("No valid official Map is available for finale fallback");
-		return Plugin_Continue;
+		return false;
 	}
+	g_finaleChangeScheduled = true;
 
 	char firstChapter[MAX_MAP_NAME];
 	char displayName[MAX_MAP_NAME];
@@ -855,7 +873,7 @@ public Action Event_FinaleWin(Event event, const char[] name, bool dontBroadcast
 		PrintToChatAll("\x04[%t] \x01%t", "NextMapTag", "NextMapRandomOfficial", displayName);
 
 	ScheduleMapChange(firstChapter, displayName, FINALE_CHANGE_DELAY);
-	return Plugin_Continue;
+	return true;
 }
 
 int SelectNextMapWinner()
